@@ -1,6 +1,6 @@
 pkgbase = niri-sidestage-bin
 	pkgdesc = Slide-out side strip for niri that switches windows and workspaces per monitor (prebuilt binary)
-	pkgver = 0.4.1
+	pkgver = 0.5.0
 	pkgrel = 1
 	url = https://github.com/anisharaz/niri-sidestage
 	arch = x86_64
@@ -9,16 +9,16 @@ pkgbase = niri-sidestage-bin
 	depends = glibc
 	depends = gtk4
 	depends = gtk4-layer-shell
-	provides = niri-sidestage=0.4.1
+	provides = niri-sidestage=0.5.0
 	conflicts = niri-sidestage
 	options = !debug
 	options = !strip
 	backup = etc/xdg/niri-sidestage/config.toml
-	source = niri-sidestage-0.4.1::https://github.com/anisharaz/niri-sidestage/releases/download/v0.4.1/niri-sidestage-x86_64-linux
-	source = niri-sidestage-0.4.1-config.toml::https://github.com/anisharaz/niri-sidestage/releases/download/v0.4.1/config.toml
-	source = niri-sidestage-0.4.1-LICENSE::https://github.com/anisharaz/niri-sidestage/releases/download/v0.4.1/LICENSE
-	sha256sums = e5824f6a521ac8b0936e92fa6d54e396ac7c16541fe5b605934810d4942c3c6e
-	sha256sums = fede89c3fa6c56aba7c32e3253ebc8aa08656c11f8ef3e078c3ac4a156b5c4b8
+	source = niri-sidestage-0.5.0::https://github.com/anisharaz/niri-sidestage/releases/download/v0.5.0/niri-sidestage-x86_64-linux
+	source = niri-sidestage-0.5.0-config.toml::https://github.com/anisharaz/niri-sidestage/releases/download/v0.5.0/config.toml
+	source = niri-sidestage-0.5.0-LICENSE::https://github.com/anisharaz/niri-sidestage/releases/download/v0.5.0/LICENSE
+	sha256sums = 69b7765789b2ead0213965af50f953fc66ad55df961bfd07416015cfdc7f37cc
+	sha256sums = 812abf69a3d966a232051be1c61a5eda51de060c6ede0a5dd592dcaf3b1f5a85
 	sha256sums = 8da8c8ea64c5303522675ac0bdd0a8ed76f58c41559e68158332bd08870c2d99
 
 pkgname = niri-sidestage-bin
