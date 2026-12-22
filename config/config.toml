@@ -10,8 +10,8 @@
 # workspace view; with "workspaces" there is no button and the workspace view is the only view.
 view = "windows"
 
-# How the "Workspaces" button is triggered: "click", or "hover" to switch as soon as the pointer
-# rests on it. (Going back to the window list is always a click.)
+# How the view-switch button is triggered: "click", or "hover" to switch as soon as the pointer
+# rests on it. In hover mode, move off the button and onto it again to switch back.
 workspaces_trigger = "click"
 
 # Which screen edge the strip lives on: "left" or "right".

@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 fn cfg() -> &'static Config {
     config::get()
@@ -109,6 +109,9 @@ struct Panel {
     /// Showing the workspace breakdown instead of this workspace's windows.
     ws_mode: Cell<bool>,
     drawn_ws_mode: Cell<bool>,
+    /// When the view last flipped. Hover mode ignores the new button for a moment afterwards: it
+    /// appears under the pointer, and GTK sends it synthetic enter/leave events while it settles.
+    last_flip: Cell<Option<Instant>>,
     /// Height of the plain window list; the workspace view is never shorter, so the toggle
     /// button stays under the pointer when switching views.
     win_height: Cell<i32>,
@@ -180,6 +183,12 @@ impl Panel {
 
     /// Redraw the panel content from `self.view`: a toggle button on top, then either this
     /// workspace's windows or the workspace breakdown.
+    /// Switch between the window list and the workspace view (the caller rebuilds).
+    fn flip_view(&self) {
+        self.last_flip.set(Some(Instant::now()));
+        self.ws_mode.set(!self.ws_mode.get());
+    }
+
     fn rebuild(self: &Rc<Self>) {
         dbg_ev(if self.ws_mode.get() { "rebuild-ws" } else { "rebuild-win" }, -3.0);
         while let Some(c) = self.content.first_child() {
@@ -195,26 +204,29 @@ impl Panel {
             let me = self.clone();
             toggle.connect_clicked(move |_| {
                 dbg_ev("toggle", -2.0);
-                me.ws_mode.set(!me.ws_mode.get());
+                me.flip_view();
                 // Rebuild after this click has finished, not while its button is being handled.
                 let me2 = me.clone();
                 glib::idle_add_local_once(move || me2.rebuild());
             });
         }
-        // Optionally the Workspaces button reacts to the pointer resting on it instead of a click.
-        // Only that direction: the button that comes back to Windows lands under the pointer after
-        // the switch, so making it hover-driven too would bounce straight back.
-        if !ws_mode && cfg().workspaces_trigger == config::Trigger::Hover {
+        // Optionally the button reacts to the pointer resting on it instead of a click, in both
+        // directions. The new button appears under the pointer, so it stays quiet for a moment; after
+        // that, moving off it and onto it again flips the view back.
+        if cfg().workspaces_trigger == config::Trigger::Hover {
             let hovering = Rc::new(Cell::new(false));
             let motion = gtk::EventControllerMotion::new();
             let (me, flag) = (self.clone(), hovering.clone());
             motion.connect_enter(move |_, _, _| {
+                if me.last_flip.get().is_some_and(|t| t.elapsed() < Duration::from_millis(SETTLE_MS)) {
+                    return;
+                }
                 flag.set(true);
                 let (me, flag) = (me.clone(), flag.clone());
                 glib::timeout_add_local_once(Duration::from_millis(HOVER_MS), move || {
-                    if flag.get() && !me.ws_mode.get() {
+                    if flag.get() && me.ws_mode.get() == ws_mode {
                         dbg_ev("toggle-hover", -2.0);
-                        me.ws_mode.set(true);
+                        me.flip_view();
                         me.rebuild();
                     }
                 });
@@ -595,6 +607,7 @@ fn make_panel(app: &gtk::Application, mon: &gtk::gdk::Monitor, pinned: bool) -> 
         pinned,
         ws_mode: Cell::new(start_ws()),
         drawn_ws_mode: Cell::new(false),
+        last_flip: Cell::new(None),
         win_height: Cell::new(0),
         mon_h: mon.geometry().height(),
         sticky: Cell::new(false),
@@ -740,6 +753,8 @@ fn middle_click_closes(btn: &gtk::Button, id: u64) {
 
 /// How long the pointer must rest on the Workspaces button before it switches (hover mode).
 const HOVER_MS: u64 = 150;
+/// After the view flips, hover events on the new button are ignored for this long.
+const SETTLE_MS: u64 = 500;
 
 /// Does the strip open in the workspace breakdown? (`view` in the config, or the env override.)
 fn start_ws() -> bool {
