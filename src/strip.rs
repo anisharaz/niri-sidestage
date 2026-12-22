@@ -201,6 +201,28 @@ impl Panel {
                 glib::idle_add_local_once(move || me2.rebuild());
             });
         }
+        // Optionally the Workspaces button reacts to the pointer resting on it instead of a click.
+        // Only that direction: the button that comes back to Windows lands under the pointer after
+        // the switch, so making it hover-driven too would bounce straight back.
+        if !ws_mode && cfg().workspaces_trigger == config::Trigger::Hover {
+            let hovering = Rc::new(Cell::new(false));
+            let motion = gtk::EventControllerMotion::new();
+            let (me, flag) = (self.clone(), hovering.clone());
+            motion.connect_enter(move |_, _, _| {
+                flag.set(true);
+                let (me, flag) = (me.clone(), flag.clone());
+                glib::timeout_add_local_once(Duration::from_millis(HOVER_MS), move || {
+                    if flag.get() && !me.ws_mode.get() {
+                        dbg_ev("toggle-hover", -2.0);
+                        me.ws_mode.set(true);
+                        me.rebuild();
+                    }
+                });
+            });
+            let flag = hovering.clone();
+            motion.connect_leave(move |_| flag.set(false));
+            toggle.add_controller(motion);
+        }
         // With `view = "workspaces"` the workspace view is the only view, so there is no button.
         if cfg().view != crate::config::View::Workspaces {
             self.content.append(&toggle);
@@ -715,6 +737,9 @@ fn middle_click_closes(btn: &gtk::Button, id: u64) {
     });
     btn.add_controller(click);
 }
+
+/// How long the pointer must rest on the Workspaces button before it switches (hover mode).
+const HOVER_MS: u64 = 150;
 
 /// Does the strip open in the workspace breakdown? (`view` in the config, or the env override.)
 fn start_ws() -> bool {

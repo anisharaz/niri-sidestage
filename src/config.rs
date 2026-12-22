@@ -20,8 +20,16 @@ pub enum View {
     Workspaces,
 }
 
+/// How the "Workspaces" button is activated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Trigger {
+    Click,
+    Hover,
+}
+
 #[derive(Clone, Debug)]
 pub struct Config {
+    pub workspaces_trigger: Trigger,
     /// Which view the strip opens in.
     pub view: View,
     pub side: Side,
@@ -37,6 +45,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            workspaces_trigger: Trigger::Click,
             view: View::Windows,
             side: Side::Left,
             gap: 5,
@@ -121,6 +130,11 @@ fn apply_file(path: &Path, cfg: &mut Config, gap_set: &mut bool) {
                 "windows" => cfg.view = View::Windows,
                 "workspaces" => cfg.view = View::Workspaces,
                 _ => bad("expected \"windows\" or \"workspaces\""),
+            },
+            "workspaces_trigger" => match val {
+                "click" => cfg.workspaces_trigger = Trigger::Click,
+                "hover" => cfg.workspaces_trigger = Trigger::Hover,
+                _ => bad("expected \"click\" or \"hover\""),
             },
             "gap" => match val {
                 "auto" => {
@@ -279,6 +293,12 @@ mod tests {
         fs::write(&f, "view = \"grid\"\n").unwrap();
         apply_file(&f, &mut cfg, &mut gap_set);
         assert_eq!(cfg.view, View::Workspaces);
+        fs::write(&f, "workspaces_trigger = \"hover\"\n").unwrap();
+        apply_file(&f, &mut cfg, &mut gap_set);
+        assert_eq!(cfg.workspaces_trigger, Trigger::Hover);
+        fs::write(&f, "workspaces_trigger = \"touch\"\n").unwrap();
+        apply_file(&f, &mut cfg, &mut gap_set);
+        assert_eq!(cfg.workspaces_trigger, Trigger::Hover);
     }
 
     #[test]
@@ -298,8 +318,8 @@ mod tests {
         apply_file(&f, &mut cfg, &mut gap_set);
         let d = Config::default();
         assert_eq!(
-            (cfg.view, cfg.side, cfg.gap, cfg.panel_width, cfg.hide_delay, cfg.slide_ms, cfg.min_trigger, gap_set),
-            (d.view, d.side, d.gap, d.panel_width, d.hide_delay, d.slide_ms, d.min_trigger, false)
+            (cfg.view, cfg.workspaces_trigger, cfg.side, cfg.gap, cfg.panel_width, cfg.hide_delay, cfg.slide_ms, cfg.min_trigger, gap_set),
+            (d.view, d.workspaces_trigger, d.side, d.gap, d.panel_width, d.hide_delay, d.slide_ms, d.min_trigger, false)
         );
     }
 }

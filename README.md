@@ -107,6 +107,7 @@ built-in defaults:
 
 ```toml
 view = "windows"       # "windows" or "workspaces": which view the strip opens in (workspaces hides the switch button)
+workspaces_trigger = "click"  # "click" or "hover": how the Workspaces button is triggered
 side = "left"          # "left" or "right"
 gap = "auto"           # px width of the edge trigger; "auto" reads `gaps` from your niri config
 panel_width = 152      # 100 to 600
